@@ -13,12 +13,22 @@ class LocationManager: NSObject, ObservableObject,CLLocationManagerDelegate {
     
    private let manager = CLLocationManager()
     
+   @Published var currentLocation: CLLocationCoordinate2D?
+    
     override init() {
         super.init()
         manager.delegate = self
     }
     func requestPermission() {
         manager.requestWhenInUseAuthorization()
+    }
+    func requestCurrentLocation() {
+        if manager.authorizationStatus == .authorizedWhenInUse ||
+           manager.authorizationStatus == .authorizedAlways {
+            manager.requestLocation()
+        } else {
+            requestPermission()
+        }
     }
 
     func locationManager(_ manager: CLLocationManager,
@@ -34,10 +44,24 @@ class LocationManager: NSObject, ObservableObject,CLLocationManagerDelegate {
 
     case .authorizedWhenInUse, .authorizedAlways:
     print("Location permission: granted.")
+            manager.requestLocation()
 
         @unknown default:
         print("Unknown authorization status.")
             
         }
     }
-}
+    func locationManager(_ manager: CLLocationManager,
+                         didUpdateLocations locations: [CLLocation]) {
+        if let location = locations.last {
+            currentLocation = location.coordinate
+        }
+    }
+
+        func locationManager(_ manager: CLLocationManager,
+           didFailWithError error: Error) {
+            print("Location error: \(error.localizedDescription)")
+        }
+
+        }
+

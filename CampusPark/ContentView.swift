@@ -196,19 +196,34 @@ struct HomeView: View {
 struct ParkingMapView: View {
     
     @ObservedObject var locationManager = LocationManager()
+    @Query(sort: \ParkingRecord.savedAt, order: .reverse)
+    private var parkingRecords: [ParkingRecord]
 
     let campus = CLLocationCoordinate2D(
         latitude: 25.29419,
         longitude: 55.47637
     )
+    private var carLocation: CLLocationCoordinate2D? {
+        guard let record = parkingRecords.first(where: {
+            $0.latitude != nil && $0.longitude != nil
+        }),
+        let latitude = record.latitude,
+        let longitude = record.longitude else {
+            return nil
+        }
+
+        return CLLocationCoordinate2D(
+            latitude: latitude,
+            longitude: longitude
+        )
+    }
 
     var body: some View {
 
         Map(
             initialPosition: .region(
                 MKCoordinateRegion(
-                    center: campus,
-                    span: MKCoordinateSpan(
+                center: carLocation ?? campus,                    span: MKCoordinateSpan(
                         latitudeDelta: 0.008,
                         longitudeDelta: 0.008
                     )
@@ -216,12 +231,27 @@ struct ParkingMapView: View {
             ),
             interactionModes: .all
         ) {
-            Marker(
-                "Parking Area A (Demo)",
-                systemImage: "parkingsign.circle.fill",
-                coordinate: campus
-            )
-            .tint(.blue)
+            if let record = parkingRecords.first(where: {
+                $0.latitude != nil && $0.longitude != nil
+            }),
+               let latitude = record.latitude,
+               let longitude = record.longitude {
+
+                Marker("My Car",
+                       systemImage: "car.fill",
+                       coordinate: CLLocationCoordinate2D(
+                           latitude: latitude,
+                           longitude: longitude
+                       ))
+                .tint(.red)
+
+            } else {
+
+                Marker("Parking Area A (Demo)",
+                       systemImage: "parkingsign.circle.fill",
+                       coordinate: campus)
+                .tint(.blue)
+            }
         }
         .mapStyle(.standard)
         .mapControls {
@@ -239,213 +269,234 @@ struct ParkingMapView: View {
 // MARK: - Save My Car (Next Step)
 
 struct SaveMyCarView: View {
-    
+    @StateObject private var locationManager = LocationManager()
     @Environment(\.modelContext) private var modelContext
     @State private var showAlert = false
+    @State private var alertMessage = ""
     @State private var selectedArea = "Parking Area A"
     @State private var spotNumber = ""
     @State private var setReminder = false
-
+    
     let parkingAreas = [
         "Parking Area A",
         "Parking Area B",
         "Parking Area C"
     ]
-
+    
     var body: some View {
-
+        
         Form {
-
+            
             Section("Parking Area") {
-
+                
                 Picker("Choose Parking Area", selection: $selectedArea) {
-
+                    
                     ForEach(parkingAreas, id: \.self) { area in
                         Text(area)
                     }
                 }
             }
-
+            
             Section("Parking Details") {
-
+                
                 TextField("Spot Number / Note (Optional)",
                           text: $spotNumber)
             }
-
+            
             Section("Reminder") {
-
+                
                 Toggle("Set Reminder", isOn: $setReminder)
             }
-
+            
             Section {
-
+                
+                
                 Button("Save My Car") {
-
-                    let newRecord = ParkingRecord(
-                        parkingArea: selectedArea,
-                        spotNumber: spotNumber,
-                        reminderEnabled: setReminder
-                    )
-
-                    modelContext.insert(newRecord)
-
+                    
+                    if let location = locationManager.currentLocation {
+                        
+                        let newRecord = ParkingRecord(
+                            parkingArea: selectedArea,
+                            spotNumber: spotNumber,
+                            reminderEnabled: setReminder,
+                            latitude: location.latitude,
+                            longitude: location.longitude
+                        )
+                        
+                        modelContext.insert(newRecord)
+                        
+                        alertMessage = "Your parking location was saved."
+                        
+                    } else {
+                        
+                        locationManager.requestCurrentLocation()
+                        
+                        alertMessage = "Location is not ready. Please try again."
+                    }
+                    
                     showAlert = true
                 }
+                
+                
             }
         }
+        
         .navigationTitle("Save My Car")
+        .onAppear {
+            locationManager.requestCurrentLocation()
+        }
         .alert(isPresented: $showAlert) {
             Alert(
-                title: Text("Saved"),
-                message: Text("Your parking details were saved."),
+                title: Text("CampusPark"),
+                message: Text(alertMessage),
                 dismissButton: .default(Text("OK"))
             )
         }
+        }
     }
-}
-
-
-// MARK: - Parking History (Next Step)
-
-
-
-struct ParkingHistoryView: View {
-
-    @Environment(\.modelContext) private var modelContext
-    @Query private var parkingRecords: [ParkingRecord]
-
-    @State private var showEdit = false
-    @State private var selectedRecord: ParkingRecord?
-    @State private var editedArea = "Parking Area A"
-    @State private var editedNote = ""
-
-    let parkingAreas = [
-        "Parking Area A",
-        "Parking Area B",
-        "Parking Area C"
-    ]
-
-    var body: some View {
-
-        List {
-
-            if parkingRecords.isEmpty {
-                Text("No parking records yet.")
-                    .foregroundColor(.gray)
-            }
-
-            ForEach(parkingRecords) { record in
-
-                HStack {
-
-                    VStack(alignment: .leading, spacing: 8) {
-
-                        Text(record.parkingArea)
-                            .font(.headline)
-
-                        if !record.spotNumber.isEmpty {
-                            Text(record.spotNumber)
-                                .foregroundColor(.gray)
+    
+    
+    // MARK: - Parking History (Next Step)
+    
+    
+    
+    struct ParkingHistoryView: View {
+        
+        @Environment(\.modelContext) private var modelContext
+        @Query private var parkingRecords: [ParkingRecord]
+        
+        @State private var showEdit = false
+        @State private var selectedRecord: ParkingRecord?
+        @State private var editedArea = "Parking Area A"
+        @State private var editedNote = ""
+        
+        let parkingAreas = [
+            "Parking Area A",
+            "Parking Area B",
+            "Parking Area C"
+        ]
+        
+        var body: some View {
+            
+            List {
+                
+                if parkingRecords.isEmpty {
+                    Text("No parking records yet.")
+                        .foregroundColor(.gray)
+                }
+                
+                ForEach(parkingRecords) { record in
+                    
+                    HStack {
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                            
+                            Text(record.parkingArea)
+                                .font(.headline)
+                            
+                            if !record.spotNumber.isEmpty {
+                                Text(record.spotNumber)
+                                    .foregroundColor(.gray)
+                            }
+                            
+                            Text(record.savedAt, style: .date)
+                            Text(record.savedAt, style: .time)
                         }
-
-                        Text(record.savedAt, style: .date)
-                        Text(record.savedAt, style: .time)
+                        
+                        Spacer()
+                        
+                        Button {
+                            selectedRecord = record
+                            editedArea = record.parkingArea
+                            editedNote = record.spotNumber
+                            showEdit = true
+                        } label: {
+                            Image(systemName: "pencil")
+                        }
+                        .buttonStyle(.borderless)
                     }
-
-                    Spacer()
-
-                    Button {
-                        selectedRecord = record
-                        editedArea = record.parkingArea
-                        editedNote = record.spotNumber
-                        showEdit = true
-                    } label: {
-                        Image(systemName: "pencil")
+                }
+                .onDelete(perform: deleteRecords)
+            }
+            .navigationTitle("Parking History")
+            .sheet(isPresented: $showEdit) {
+                
+                NavigationStack {
+                    
+                    Form {
+                        
+                        Picker("Parking Area", selection: $editedArea) {
+                            ForEach(parkingAreas, id: \.self) { area in
+                                Text(area)
+                            }
+                        }
+                        
+                        TextField("Spot Number / Note",
+                                  text: $editedNote)
+                        
+                        Button("Save Changes") {
+                            selectedRecord?.parkingArea = editedArea
+                            selectedRecord?.spotNumber = editedNote
+                            showEdit = false
+                        }
                     }
-                    .buttonStyle(.borderless)
+                    .navigationTitle("Edit Parking")
                 }
             }
-            .onDelete(perform: deleteRecords)
         }
-        .navigationTitle("Parking History")
-        .sheet(isPresented: $showEdit) {
-
-            NavigationStack {
-
-                Form {
-
-                    Picker("Parking Area", selection: $editedArea) {
+        
+        private func deleteRecords(offsets: IndexSet) {
+            withAnimation {
+                offsets.map { parkingRecords[$0] }
+                    .forEach(modelContext.delete)
+            }
+        }
+    }
+    
+    
+    // MARK: - Settings
+    
+    struct SettingsView: View {
+        
+        @AppStorage("favoriteParkingArea")
+        private var favoriteParkingArea = "Parking Area A"
+        
+        @AppStorage("notificationsEnabled")
+        private var notificationsEnabled = true
+        
+        @AppStorage("isDarkMode")
+        private var isDarkMode = false
+        
+        let parkingAreas = [
+            "Parking Area A",
+            "Parking Area B",
+            "Parking Area C"
+        ]
+        
+        var body: some View {
+            
+            Form {
+                
+                Section("Parking Preferences") {
+                    
+                    Picker("Favorite Parking Area",
+                           selection: $favoriteParkingArea) {
+                        
                         ForEach(parkingAreas, id: \.self) { area in
                             Text(area)
                         }
                     }
-
-                    TextField("Spot Number / Note",
-                              text: $editedNote)
-
-                    Button("Save Changes") {
-                        selectedRecord?.parkingArea = editedArea
-                        selectedRecord?.spotNumber = editedNote
-                        showEdit = false
-                    }
                 }
-                .navigationTitle("Edit Parking")
-            }
-        }
-    }
-
-    private func deleteRecords(offsets: IndexSet) {
-        withAnimation {
-            offsets.map { parkingRecords[$0] }
-                .forEach(modelContext.delete)
-        }
-    }
-}
-
-
-// MARK: - Settings
-
-struct SettingsView: View {
-
-    @AppStorage("favoriteParkingArea")
-    private var favoriteParkingArea = "Parking Area A"
-
-    @AppStorage("notificationsEnabled")
-    private var notificationsEnabled = true
-
-    @AppStorage("isDarkMode")
-    private var isDarkMode = false
-
-    let parkingAreas = [
-        "Parking Area A",
-        "Parking Area B",
-        "Parking Area C"
-    ]
-
-    var body: some View {
-
-        Form {
-
-            Section("Parking Preferences") {
-
-                Picker("Favorite Parking Area",
-                       selection: $favoriteParkingArea) {
-
-                    ForEach(parkingAreas, id: \.self) { area in
-                        Text(area)
-                    }
+                
+                Section("General") {
+                    
+                    Toggle("Notifications",
+                           isOn: $notificationsEnabled)
+                    
+                    Toggle("Dark Mode",
+                           isOn: $isDarkMode)
                 }
             }
-
-            Section("General") {
-
-                Toggle("Notifications",
-                       isOn: $notificationsEnabled)
-
-                Toggle("Dark Mode",
-                       isOn: $isDarkMode)
-            }
+            .navigationTitle("Settings")
         }
-        .navigationTitle("Settings")
     }
-}
