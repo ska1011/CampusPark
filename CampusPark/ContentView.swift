@@ -433,11 +433,16 @@ struct SaveMyCarView: View {
     struct ParkingHistoryView: View {
         
         @Environment(\.modelContext) private var modelContext
+        
         @Query(sort: \ParkingRecord.savedAt, order: .reverse)
         private var parkingRecords: [ParkingRecord]
-        
+
+        @State private var searchText = ""
+
         @State private var showEdit = false
+
         @State private var selectedRecord: ParkingRecord?
+        
         @State private var editedArea = "Parking Area A"
         @State private var editedNote = ""
         @State private var showDeleteConfirmation = false
@@ -448,6 +453,16 @@ struct SaveMyCarView: View {
             "Parking Area B",
             "Parking Area C"
         ]
+        private var filteredRecords: [ParkingRecord] {
+            if searchText.isEmpty {
+                return parkingRecords
+            }
+
+            return parkingRecords.filter { record in
+                record.parkingArea.localizedCaseInsensitiveContains(searchText) ||
+                record.spotNumber.localizedCaseInsensitiveContains(searchText)
+            }
+        }
         
         var body: some View {
             
@@ -458,7 +473,7 @@ struct SaveMyCarView: View {
                         .foregroundColor(.gray)
                 }
                 
-                ForEach(parkingRecords) { record in
+                ForEach(filteredRecords) { record in
                     
                     HStack {
                         
@@ -492,6 +507,7 @@ struct SaveMyCarView: View {
                 .onDelete(perform: deleteRecords)
             }
             .navigationTitle("Parking History")
+            .searchable(text: $searchText, prompt: "Search parking area or note")
             .sheet(isPresented: $showEdit) {
                 
                 NavigationStack {
@@ -534,9 +550,9 @@ struct SaveMyCarView: View {
         }
         
         private func deleteRecords(offsets: IndexSet) {
-            recordsToDelete = offsets.map { parkingRecords[$0] }
+            recordsToDelete = offsets.map { filteredRecords[$0] }
             showDeleteConfirmation = true
-            }
+        }
         }
     
     
