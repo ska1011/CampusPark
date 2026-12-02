@@ -72,7 +72,7 @@ struct SplashView: View {
 // MARK: - Main Navigation
 
 struct MainTabView: View {
-
+    @AppStorage("isDarkMode") private var isDarkMode = false
     var body: some View {
 
         TabView {
@@ -110,6 +110,7 @@ struct MainTabView: View {
             }
         }
         .tint(.blue)
+        .preferredColorScheme(isDarkMode ? .dark : .light)
     }
 }
 
@@ -269,18 +270,34 @@ struct ParkingMapView: View {
 // MARK: - Save My Car (Next Step)
 
 struct SaveMyCarView: View {
+    
+    
+    @AppStorage("notificationsEnabled")
+    private var notificationsEnabled = true
+    
+    @AppStorage("favoriteParkingArea")
+    private var favoriteParkingArea = "Parking Area A"
+    
     @StateObject private var locationManager = LocationManager()
     @Environment(\.modelContext) private var modelContext
+    
+    
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var selectedArea = "Parking Area A"
     @State private var spotNumber = ""
     @State private var setReminder = false
+    @State private var reminderTime: String = "1 hour"
     
     let parkingAreas = [
         "Parking Area A",
         "Parking Area B",
         "Parking Area C"
+    ]
+    let reminderOptions = [
+        "30 minutes",
+        "1 hour",
+        "2 hours"
     ]
     
     var body: some View {
@@ -302,12 +319,18 @@ struct SaveMyCarView: View {
                 TextField("Spot Number / Note (Optional)",
                           text: $spotNumber)
             }
-            
             Section("Reminder") {
-                
                 Toggle("Set Reminder", isOn: $setReminder)
+                    .disabled(!notificationsEnabled)
+
+                if setReminder && notificationsEnabled {
+                    Picker("Remind Me After", selection: $reminderTime) {
+                        ForEach(reminderOptions, id: \.self) { option in
+                            Text(option)
+                        }
+                    }
+                }
             }
-            
             Section {
                 
                 
@@ -318,12 +341,27 @@ struct SaveMyCarView: View {
                         let newRecord = ParkingRecord(
                             parkingArea: selectedArea,
                             spotNumber: spotNumber,
-                            reminderEnabled: setReminder,
+                            reminderEnabled: setReminder && notificationsEnabled,
                             latitude: location.latitude,
                             longitude: location.longitude
                         )
                         
                         modelContext.insert(newRecord)
+                        if setReminder && notificationsEnabled {
+                            var minutes = 60
+
+                            if reminderTime == "30 minutes" {
+                                minutes = 30
+                            } else if reminderTime == "2 hours" {
+                                minutes = 120
+                            }
+
+                            ReminderManager.scheduleReminder(
+                                minutes: minutes,
+                                parkingArea: selectedArea,
+                                spotNumber: spotNumber
+                            )
+                        }
                         
                         alertMessage = "Your parking location was saved."
                         
@@ -343,6 +381,7 @@ struct SaveMyCarView: View {
         
         .navigationTitle("Save My Car")
         .onAppear {
+            selectedArea = favoriteParkingArea
             locationManager.requestCurrentLocation()
         }
         .alert(isPresented: $showAlert) {
@@ -456,7 +495,7 @@ struct SaveMyCarView: View {
     
     // MARK: - Settings
     
-    struct SettingsView: View {
+struct SettingsView: View {
         
         @AppStorage("favoriteParkingArea")
         private var favoriteParkingArea = "Parking Area A"
@@ -488,7 +527,7 @@ struct SaveMyCarView: View {
                     }
                 }
                 
-                Section("General") {
+                Section("App Preferences") {
                     
                     Toggle("Notifications",
                            isOn: $notificationsEnabled)
@@ -498,5 +537,6 @@ struct SaveMyCarView: View {
                 }
             }
             .navigationTitle("Settings")
+            .preferredColorScheme(isDarkMode ? .dark : .light)
         }
     }
