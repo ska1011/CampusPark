@@ -612,6 +612,9 @@ struct SettingsView: View {
         
         @AppStorage("notificationsEnabled")
         private var notificationsEnabled = true
+    
+    @AppStorage("notificationPermissionDenied")
+    private var notificationPermissionDenied = false
         
         @AppStorage("isDarkMode")
         private var isDarkMode = false
@@ -639,11 +642,25 @@ struct SettingsView: View {
                 
                 Section("App Preferences") {
                     
-                    Toggle("Notifications",
-                           isOn: $notificationsEnabled)
-                    
-                    Toggle("Dark Mode",
-                           isOn: $isDarkMode)
+               
+                    Toggle("Notifications", isOn: $notificationsEnabled)
+                        .disabled(notificationPermissionDenied)
+                        .task {
+                            let settings = await UNUserNotificationCenter.current().notificationSettings()
+                            notificationPermissionDenied = settings.authorizationStatus == .denied
+
+                            if notificationPermissionDenied {
+                                notificationsEnabled = false
+                            }
+                        }
+
+                    if notificationPermissionDenied {
+                        Text("Notification permission denied. Please enable it in iPhone Settings.")
+                            .font(.caption)
+                            .foregroundColor(.red)
+                    }
+                    Toggle("Dark Mode", isOn: $isDarkMode)
+
                 }
             }
             .navigationTitle("Settings")
