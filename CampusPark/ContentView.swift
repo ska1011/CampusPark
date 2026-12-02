@@ -196,6 +196,7 @@ struct HomeView: View {
 
 struct ParkingMapView: View {
     @State private var useHybrid = false
+    @State private var selectedCarRecord: ParkingRecord?
     
     @ObservedObject var locationManager = LocationManager()
     @Query(sort: \ParkingRecord.savedAt, order: .reverse)
@@ -239,13 +240,23 @@ struct ParkingMapView: View {
                let latitude = record.latitude,
                let longitude = record.longitude {
                 
-                Marker("My Car",
-                       systemImage: "car.fill",
-                       coordinate: CLLocationCoordinate2D(
-                        latitude: latitude,
-                        longitude: longitude
-                       ))
-                .tint(.red)
+               
+                Annotation("My Car",
+                           coordinate: CLLocationCoordinate2D(
+                               latitude: latitude,
+                               longitude: longitude
+                           )) {
+                    Button {
+                        selectedCarRecord = record
+                    } label: {
+                        Image(systemName: "car.fill")
+                            .foregroundColor(.white)
+                            .padding(10)
+                            .background(.red, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                }
+
                 
             }
             
@@ -278,6 +289,21 @@ struct ParkingMapView: View {
             MapUserLocationButton()
         }
         .navigationTitle("Parking Map")
+        
+       
+        .sheet(item: $selectedCarRecord) { record in
+            NavigationStack {
+                ParkingDetailView(record: record)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") {
+                                selectedCarRecord = nil
+                            }
+                        }
+                    }
+            }
+        }
+
         .onAppear {
             locationManager.requestPermission()
         }
