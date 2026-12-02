@@ -195,11 +195,12 @@ struct HomeView: View {
 // MARK: - Parking Map
 
 struct ParkingMapView: View {
+    @State private var useHybrid = false
     
     @ObservedObject var locationManager = LocationManager()
     @Query(sort: \ParkingRecord.savedAt, order: .reverse)
     private var parkingRecords: [ParkingRecord]
-
+    
     let campus = CLLocationCoordinate2D(
         latitude: 25.29419,
         longitude: 55.47637
@@ -208,23 +209,23 @@ struct ParkingMapView: View {
         guard let record = parkingRecords.first(where: {
             $0.latitude != nil && $0.longitude != nil
         }),
-        let latitude = record.latitude,
-        let longitude = record.longitude else {
+              let latitude = record.latitude,
+              let longitude = record.longitude else {
             return nil
         }
-
+        
         return CLLocationCoordinate2D(
             latitude: latitude,
             longitude: longitude
         )
     }
-
+    
     var body: some View {
-
+        
         Map(
             initialPosition: .region(
                 MKCoordinateRegion(
-                center: carLocation ?? campus,                    span: MKCoordinateSpan(
+                    center: carLocation ?? campus,                    span: MKCoordinateSpan(
                         latitudeDelta: 0.008,
                         longitudeDelta: 0.008
                     )
@@ -237,24 +238,24 @@ struct ParkingMapView: View {
             }),
                let latitude = record.latitude,
                let longitude = record.longitude {
-
+                
                 Marker("My Car",
                        systemImage: "car.fill",
                        coordinate: CLLocationCoordinate2D(
-                           latitude: latitude,
-                           longitude: longitude
+                        latitude: latitude,
+                        longitude: longitude
                        ))
                 .tint(.red)
-
+                
             } else {
-
+                
                 Marker("Parking Area A (Demo)",
                        systemImage: "parkingsign.circle.fill",
                        coordinate: campus)
                 .tint(.blue)
             }
         }
-        .mapStyle(.standard)
+        .mapStyle(useHybrid ? .hybrid : .standard)
         .mapControls {
             MapCompass()
             MapPitchToggle()
@@ -264,8 +265,38 @@ struct ParkingMapView: View {
         .onAppear {
             locationManager.requestPermission()
         }
+  
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(useHybrid ? "Standard" : "Hybrid") {
+                    useHybrid.toggle()
+                }
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                if let carLocation = carLocation {
+                    Button("Directions") {
+                        let destination = MKMapItem(
+                            placemark: MKPlacemark(
+                                coordinate: carLocation
+                            )
+                        )
+
+                        destination.name = "My Car"
+
+                        destination.openInMaps(
+                            launchOptions: [
+                                MKLaunchOptionsDirectionsModeKey:
+                                    MKLaunchOptionsDirectionsModeWalking
+                            ]
+                        )
+                    }
+                }
+            }
+        }
     }
 }
+        
 
 // MARK: - Save My Car (Next Step)
 
@@ -402,12 +433,15 @@ struct SaveMyCarView: View {
     struct ParkingHistoryView: View {
         
         @Environment(\.modelContext) private var modelContext
-        @Query private var parkingRecords: [ParkingRecord]
+        @Query(sort: \ParkingRecord.savedAt, order: .reverse)
+        private var parkingRecords: [ParkingRecord]
         
         @State private var showEdit = false
         @State private var selectedRecord: ParkingRecord?
         @State private var editedArea = "Parking Area A"
         @State private var editedNote = ""
+        @State private var showDeleteConfirmation = false
+        @State private var recordsToDelete: [ParkingRecord] = []
         
         let parkingAreas = [
             "Parking Area A",
@@ -482,15 +516,29 @@ struct SaveMyCarView: View {
                     .navigationTitle("Edit Parking")
                 }
             }
+
+            .alert("Delete Parking?", isPresented: $showDeleteConfirmation) {
+                Button("Delete", role: .destructive) {
+                    withAnimation {
+                        recordsToDelete.forEach(modelContext.delete)
+                    }
+                    recordsToDelete = []
+                }
+
+                Button("Cancel", role: .cancel) {
+                    recordsToDelete = []
+                }
+            } message: {
+                Text("Are you sure you want to delete this parking record?")
+            }
         }
         
         private func deleteRecords(offsets: IndexSet) {
-            withAnimation {
-                offsets.map { parkingRecords[$0] }
-                    .forEach(modelContext.delete)
+            recordsToDelete = offsets.map { parkingRecords[$0] }
+            showDeleteConfirmation = true
             }
         }
-    }
+    
     
     
     // MARK: - Settings
