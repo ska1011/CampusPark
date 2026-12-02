@@ -526,7 +526,11 @@ struct ParkingHistoryView: View {
                                 Text(record.spotNumber)
                                     .foregroundColor(.gray)
                             }
-                            
+                            if record.reminderEnabled {
+                                Label("Reminder set", systemImage: "bell.fill")
+                                    .font(.caption)
+                                    .foregroundColor(.orange)
+                            }
                             Text(record.savedAt, style: .date)
                             Text(record.savedAt, style: .time)
                         }
