@@ -38,38 +38,6 @@ struct ContentView: View {
     }
 }
 
-
-// MARK: - Splash Screen
-
-struct SplashView: View {
-    
-    var body: some View {
-        
-        ZStack {
-            
-            Color.blue.opacity(0.10)
-                .ignoresSafeArea()
-            
-            VStack(spacing: 20) {
-                
-                Image(systemName: "car.fill")
-                    .font(.system(size: 80))
-                    .foregroundColor(.blue)
-                
-                Text("CampusPark")
-                    .font(.largeTitle)
-                    .bold()
-                    .foregroundColor(.blue)
-                
-                Text("HCT Sharjah Parking Finder")
-                    .font(.headline)
-                    .foregroundColor(.gray)
-            }
-        }
-    }
-}
-
-
 // MARK: - Main Navigation
 
 struct MainTabView: View {
@@ -114,3 +82,4 @@ struct MainTabView: View {
         .preferredColorScheme(isDarkMode ? .dark : .light)
     }
 }
+
