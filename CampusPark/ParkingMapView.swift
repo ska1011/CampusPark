@@ -25,6 +25,8 @@ struct ParkingMapView: View {
         latitude: 25.29419,
         longitude: 55.47637
     )
+    
+    // Gets the latest saved car location
     private var carLocation: CLLocationCoordinate2D? {
         guard let record = parkingRecords.first(where: {
             $0.latitude != nil && $0.longitude != nil
@@ -39,7 +41,7 @@ struct ParkingMapView: View {
             longitude: longitude
         )
     }
-    
+    // Displays the parking map and car location
     var body: some View {
         
         Map(
@@ -79,7 +81,7 @@ struct ParkingMapView: View {
                 
             }
             
-            // Parking Areas (Demo Locations)
+  // Shows the three demo parking areas
             Marker("Parking Area A (Demo)",
                    systemImage: "parkingsign.circle.fill",
                    coordinate: campus)

@@ -1,15 +1,9 @@
-//
-//  ParkingHistoryView.swift
-//  CampusPark
-//
-//  Created by Shammah on 04/12/2026.
-//
 
 import SwiftUI
 import SwiftData
 import Foundation
 
-
+// Displays the user's saved parking history
 struct ParkingHistoryView: View {
     
     @Environment(\.modelContext) private var modelContext
@@ -31,8 +25,9 @@ struct ParkingHistoryView: View {
     let parkingAreas = [
         "Parking Area A",
         "Parking Area B",
-        "Parking Area C"
-    ]
+        "Parking Area C"]
+    
+    // Filters parking records based on the search text
     private var filteredRecords: [ParkingRecord] {
         if searchText.isEmpty {
             return parkingRecords
@@ -52,7 +47,7 @@ struct ParkingHistoryView: View {
                 Text("No parking records yet.")
                     .foregroundColor(.gray)
             }
-            
+            // Displays each saved parking record
             ForEach(filteredRecords) { record in
                 HStack {
                     NavigationLink(destination: ParkingDetailView(record: record)) {
@@ -89,7 +84,7 @@ struct ParkingHistoryView: View {
                     .buttonStyle(.borderless)
                 }
             }
-            
+            // Deletes a parking record from history
             .onDelete(perform: deleteRecords)
         }
         .navigationTitle("Parking History")

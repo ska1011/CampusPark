@@ -1,14 +1,8 @@
-//
-//  HomeView.swift
-//  CampusPark
-//
-//  Created by Shammah on 04/12/2026.
-//
-
 import Foundation
 import SwiftUI
 import SwiftData
 
+// Allows the user to save their car's parking location
 struct SaveMyCarView: View {
     
     
@@ -85,7 +79,7 @@ struct SaveMyCarView: View {
                             latitude: location.latitude,
                             longitude: location.longitude
                         )
-                        
+                        // Saves the parking details and current location
                         modelContext.insert(newRecord)
                         if setReminder && notificationsEnabled {
                             var minutes = 60
@@ -95,7 +89,7 @@ struct SaveMyCarView: View {
                             } else if reminderTime == "2 hours" {
                                 minutes = 120
                             }
-                            
+                            // Schedules a notification to remind the user
                             ReminderManager.scheduleReminder(
                                 minutes: minutes,
                                 parkingArea: selectedArea,

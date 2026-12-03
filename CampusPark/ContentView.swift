@@ -1,16 +1,15 @@
 import SwiftUI
-import MapKit
-import SwiftData
 import Combine
-import UserNotifications
 
+// Controls the splash screen and opens the main app
 struct ContentView: View {
     
     @State private var showSplash = true
     @State private var seconds = 0
     
     @AppStorage("isDarkMode") private var isDarkMode = false
-    
+   
+// Timer used to display the splash screen for 3 seconds
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     var body: some View {
@@ -39,7 +38,7 @@ struct ContentView: View {
 }
 
 // MARK: - Main Navigation
-
+// Provides navigation between the main app screens
 struct MainTabView: View {
     @AppStorage("isDarkMode") private var isDarkMode = false
     var body: some View {
