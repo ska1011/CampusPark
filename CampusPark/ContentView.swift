@@ -1,34 +1,35 @@
 import SwiftUI
 import MapKit
 import SwiftData
-public import Combine
+import Combine
+import UserNotifications
 
 struct ContentView: View {
-
+    
     @State private var showSplash = true
     @State private var seconds = 0
-
+    
     @AppStorage("isDarkMode") private var isDarkMode = false
-
+    
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-
+    
     var body: some View {
-
+        
         ZStack {
-
+            
             if showSplash {
                 SplashView()
             } else {
                 MainTabView()
             }
-
+            
         }
         .preferredColorScheme(isDarkMode ? .dark : .light)
         .onReceive(timer) { _ in
-
+            
             if showSplash {
                 seconds += 1
-
+                
                 if seconds >= 3 {
                     showSplash = false
                 }
@@ -41,25 +42,25 @@ struct ContentView: View {
 // MARK: - Splash Screen
 
 struct SplashView: View {
-
+    
     var body: some View {
-
+        
         ZStack {
-
+            
             Color.blue.opacity(0.10)
                 .ignoresSafeArea()
-
+            
             VStack(spacing: 20) {
-
+                
                 Image(systemName: "car.fill")
                     .font(.system(size: 80))
                     .foregroundColor(.blue)
-
+                
                 Text("CampusPark")
                     .font(.largeTitle)
                     .bold()
                     .foregroundColor(.blue)
-
+                
                 Text("HCT Sharjah Parking Finder")
                     .font(.headline)
                     .foregroundColor(.gray)
@@ -74,9 +75,9 @@ struct SplashView: View {
 struct MainTabView: View {
     @AppStorage("isDarkMode") private var isDarkMode = false
     var body: some View {
-
+        
         TabView {
-
+            
             NavigationStack {
                 HomeView()
             }
@@ -84,7 +85,7 @@ struct MainTabView: View {
                 Image(systemName: "house.fill")
                 Text("Home")
             }
-
+            
             NavigationStack {
                 ParkingMapView()
             }
@@ -92,7 +93,7 @@ struct MainTabView: View {
                 Image(systemName: "map")
                 Text("Map")
             }
-
+            
             NavigationStack {
                 ParkingHistoryView()
             }
@@ -100,7 +101,7 @@ struct MainTabView: View {
                 Image(systemName: "clock")
                 Text("History")
             }
-
+            
             NavigationStack {
                 SettingsView()
             }
@@ -118,31 +119,31 @@ struct MainTabView: View {
 // MARK: - Home Screen
 
 struct HomeView: View {
-
+    
     var body: some View {
-
+        
         ZStack {
-
+            
             Color.blue.opacity(0.05)
                 .ignoresSafeArea()
-
+            
             VStack(alignment: .leading, spacing: 20) {
-
+                
                 Text("Good morning,")
                     .font(.title3)
-
+                
                 Text("HCT Student!")
                     .font(.largeTitle)
                     .bold()
                     .foregroundColor(.blue)
-
+                
                 Text("Easily save, find and remember your parking location on campus.")
                     .foregroundColor(.gray)
-
+                
                 Spacer()
-
+                
                 NavigationLink(destination: SaveMyCarView()) {
-
+                    
                     HStack {
                         Image(systemName: "car.fill")
                         Text("Save My Car")
@@ -154,9 +155,9 @@ struct HomeView: View {
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
-
+                
                 NavigationLink(destination: ParkingMapView()) {
-
+                    
                     HStack {
                         Image(systemName: "mappin.circle.fill")
                         Text("Find My Car")
@@ -168,9 +169,9 @@ struct HomeView: View {
                     .foregroundColor(.blue)
                     .cornerRadius(12)
                 }
-
+                
                 NavigationLink(destination: SaveMyCarView()) {
-
+                    
                     HStack {
                         Image(systemName: "bell.fill")
                         Text("Set Reminder")
@@ -182,7 +183,7 @@ struct HomeView: View {
                     .foregroundColor(.blue)
                     .cornerRadius(12)
                 }
-
+                
                 Spacer()
             }
             .padding()
@@ -198,7 +199,8 @@ struct ParkingMapView: View {
     @State private var useHybrid = false
     @State private var selectedCarRecord: ParkingRecord?
     
-    @ObservedObject var locationManager = LocationManager()
+    @StateObject private var locationManager = LocationManager()
+    
     @Query(sort: \ParkingRecord.savedAt, order: .reverse)
     private var parkingRecords: [ParkingRecord]
     
@@ -240,23 +242,23 @@ struct ParkingMapView: View {
                let latitude = record.latitude,
                let longitude = record.longitude {
                 
-               
+                
                 Annotation("My Car",
                            coordinate: CLLocationCoordinate2D(
-                               latitude: latitude,
-                               longitude: longitude
+                            latitude: latitude,
+                            longitude: longitude
                            )) {
-                    Button {
-                        selectedCarRecord = record
-                    } label: {
-                        Image(systemName: "car.fill")
-                            .foregroundColor(.white)
-                            .padding(10)
-                            .background(.red, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                }
-
+                               Button {
+                                   selectedCarRecord = record
+                               } label: {
+                                   Image(systemName: "car.fill")
+                                       .foregroundColor(.white)
+                                       .padding(10)
+                                       .background(.red, in: Circle())
+                               }
+                               .buttonStyle(.plain)
+                           }
+                
                 
             }
             
@@ -290,7 +292,7 @@ struct ParkingMapView: View {
         }
         .navigationTitle("Parking Map")
         
-       
+        
         .sheet(item: $selectedCarRecord) { record in
             NavigationStack {
                 ParkingDetailView(record: record)
@@ -303,18 +305,18 @@ struct ParkingMapView: View {
                     }
             }
         }
-
+        
         .onAppear {
             locationManager.requestPermission()
         }
-  
+        
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(useHybrid ? "Standard" : "Hybrid") {
                     useHybrid.toggle()
                 }
             }
-
+            
             ToolbarItem(placement: .topBarTrailing) {
                 if let carLocation = carLocation {
                     Button("Directions") {
@@ -323,9 +325,9 @@ struct ParkingMapView: View {
                                 coordinate: carLocation
                             )
                         )
-
+                        
                         destination.name = "My Car"
-
+                        
                         destination.openInMaps(
                             launchOptions: [
                                 MKLaunchOptionsDirectionsModeKey:
@@ -338,9 +340,9 @@ struct ParkingMapView: View {
         }
     }
 }
-        
 
-// MARK: - Save My Car (Next Step)
+
+// MARK: - Save My Car
 
 struct SaveMyCarView: View {
     
@@ -395,7 +397,7 @@ struct SaveMyCarView: View {
             Section("Reminder") {
                 Toggle("Set Reminder", isOn: $setReminder)
                     .disabled(!notificationsEnabled)
-
+                
                 if setReminder && notificationsEnabled {
                     Picker("Remind Me After", selection: $reminderTime) {
                         ForEach(reminderOptions, id: \.self) { option in
@@ -422,13 +424,13 @@ struct SaveMyCarView: View {
                         modelContext.insert(newRecord)
                         if setReminder && notificationsEnabled {
                             var minutes = 60
-
+                            
                             if reminderTime == "30 minutes" {
                                 minutes = 30
                             } else if reminderTime == "2 hours" {
                                 minutes = 120
                             }
-
+                            
                             ReminderManager.scheduleReminder(
                                 minutes: minutes,
                                 parkingArea: selectedArea,
@@ -464,14 +466,14 @@ struct SaveMyCarView: View {
                 dismissButton: .default(Text("OK"))
             )
         }
-        }
     }
-    
-    
-    // MARK: - Parking History (Next Step)
-    
-    
-    
+}
+
+
+// MARK: - Parking History
+
+
+
 struct ParkingHistoryView: View {
     
     @Environment(\.modelContext) private var modelContext
@@ -516,11 +518,12 @@ struct ParkingHistoryView: View {
             }
             
             ForEach(filteredRecords) { record in
-                
                 HStack {
                     NavigationLink(destination: ParkingDetailView(record: record)) {
                         VStack(alignment: .leading, spacing: 8) {
-                            NavigationLink(destination: ParkingDetailView(record: record)) { Text(record.parkingArea) }
+                            Text(record.parkingArea)
+                                .font(.headline)
+
                             
                             if !record.spotNumber.isEmpty {
                                 Text(record.spotNumber)
@@ -602,68 +605,68 @@ struct ParkingHistoryView: View {
     }
     
 }
-    
-    // MARK: - Settings
-    
+
+// MARK: - Settings
+
 struct SettingsView: View {
-        
-        @AppStorage("favoriteParkingArea")
-        private var favoriteParkingArea = "Parking Area A"
-        
-        @AppStorage("notificationsEnabled")
-        private var notificationsEnabled = true
+    
+    @AppStorage("favoriteParkingArea")
+    private var favoriteParkingArea = "Parking Area A"
+    
+    @AppStorage("notificationsEnabled")
+    private var notificationsEnabled = true
     
     @AppStorage("notificationPermissionDenied")
     private var notificationPermissionDenied = false
+    
+    @AppStorage("isDarkMode")
+    private var isDarkMode = false
+    
+    let parkingAreas = [
+        "Parking Area A",
+        "Parking Area B",
+        "Parking Area C"
+    ]
+    
+    var body: some View {
         
-        @AppStorage("isDarkMode")
-        private var isDarkMode = false
-        
-        let parkingAreas = [
-            "Parking Area A",
-            "Parking Area B",
-            "Parking Area C"
-        ]
-        
-        var body: some View {
+        Form {
             
-            Form {
+            Section("Parking Preferences") {
                 
-                Section("Parking Preferences") {
+                Picker("Favorite Parking Area",
+                       selection: $favoriteParkingArea) {
                     
-                    Picker("Favorite Parking Area",
-                           selection: $favoriteParkingArea) {
-                        
-                        ForEach(parkingAreas, id: \.self) { area in
-                            Text(area)
-                        }
+                    ForEach(parkingAreas, id: \.self) { area in
+                        Text(area)
                     }
-                }
-                
-                Section("App Preferences") {
-                    
-               
-                    Toggle("Notifications", isOn: $notificationsEnabled)
-                        .disabled(notificationPermissionDenied)
-                        .task {
-                            let settings = await UNUserNotificationCenter.current().notificationSettings()
-                            notificationPermissionDenied = settings.authorizationStatus == .denied
-
-                            if notificationPermissionDenied {
-                                notificationsEnabled = false
-                            }
-                        }
-
-                    if notificationPermissionDenied {
-                        Text("Notification permission denied. Please enable it in iPhone Settings.")
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-                    Toggle("Dark Mode", isOn: $isDarkMode)
-
                 }
             }
-            .navigationTitle("Settings")
-            .preferredColorScheme(isDarkMode ? .dark : .light)
+            
+            Section("App Preferences") {
+                
+                
+                Toggle("Notifications", isOn: $notificationsEnabled)
+                    .disabled(notificationPermissionDenied)
+                    .task {
+                        let settings = await UNUserNotificationCenter.current().notificationSettings()
+                        notificationPermissionDenied = settings.authorizationStatus == .denied
+                        
+                        if notificationPermissionDenied {
+                            notificationsEnabled = false
+                        }
+                    }
+                
+                if notificationPermissionDenied {
+                    Text("Notification permission denied. Please enable it in iPhone Settings.")
+                        .font(.caption)
+                        .foregroundColor(.red)
+                }
+                Toggle("Dark Mode", isOn: $isDarkMode)
+                
+            }
         }
+        .navigationTitle("Settings")
+        .preferredColorScheme(isDarkMode ? .dark : .light)
     }
+}
